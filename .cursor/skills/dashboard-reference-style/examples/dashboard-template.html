@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fleet Review — dashboard reference template</title>
+<style>
+:root{
+  --paper:#F5F4F0; --card:#FFFFFF; --card2:#EEEBE3; --ink:#151816;
+  --muted:#6A6D67; --faint:#9A9AA2; --line:rgba(21,24,22,.09);
+  --accent:#2E4A39; --accent-soft:#E3EBE5; --amber:#B7791F; --amber-soft:#FBF1DF;
+  --r-card:22px; --r-row:14px; --r-pill:999px;
+  --nav:220px; --top:60px; --rail:380px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink)}
+body{font-family:"Inter Tight","Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;font-weight:400;font-feature-settings:"tnum"}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-feature-settings:"tnum";font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* ---------- PC shell ---------- */
+.pc-shell{display:grid;grid-template-columns:var(--nav) minmax(0,1fr) var(--rail);grid-template-rows:var(--top) minmax(0,1fr);min-height:100dvh}
+.pc-nav{grid-column:1;grid-row:1/-1;position:sticky;top:0;height:100dvh;border-right:1px solid var(--line);padding:22px 16px;background:#F2F0EB;display:flex;flex-direction:column;gap:26px;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-size:20px;font-weight:600;letter-spacing:-.03em}
+.brand i{width:22px;height:22px;border:2px solid var(--accent);border-radius:8px;display:block}
+.navlist{display:flex;flex-direction:column;gap:4px}
+.navitem{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--muted);text-align:left;text-decoration:none;font-size:14px}
+.navitem:hover{background:#E9E6DF;color:var(--ink)}
+.navitem[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.navfoot{margin-top:auto;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.navfoot strong{display:block;color:var(--ink);font-size:13px;font-weight:500;margin-bottom:3px}
+.pc-top{grid-column:2/-1;grid-row:1;position:sticky;top:0;z-index:25;display:flex;align-items:center;gap:16px;padding:0 28px;background:rgba(245,244,240,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.crumb{font-size:12px;color:var(--faint);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb b{color:var(--ink);font-weight:500}
+.top-title{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-right:auto}
+.search{width:210px;height:40px;border:1px solid var(--line);background:var(--card);border-radius:var(--r-pill);padding:0 14px;outline:none}
+.search:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.pill{height:40px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--line);background:transparent}
+.pill.primary{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500}
+.pill:hover{transform:translateY(-1px);border-color:var(--accent)}
+.pc-main{grid-column:2;grid-row:2;min-width:0;padding:24px 28px 40px}
+.pc-rail{grid-column:3;grid-row:2;position:sticky;top:var(--top);height:calc(100dvh - var(--top));overflow:auto;border-left:1px solid var(--line);padding:24px 22px 40px;background:#F2F0EB}
+
+/* ---------- KPI + table ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:26px}
+.kpi{padding:16px 18px 14px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi .k-label{font-size:12px;color:var(--faint);letter-spacing:.02em}
+.kpi .k-value{font-size:28px;line-height:1.1;font-weight:500;letter-spacing:-.03em;margin-top:6px}
+.kpi .k-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.kpi.active .k-value{color:var(--accent)}
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.section-head h2{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:0 auto 0 0}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{height:32px;padding:0 13px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);font-size:12px;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tablewrap{border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);overflow:hidden}
+.thead,.trow{display:grid;grid-template-columns:minmax(220px,1.6fr) minmax(110px,.7fr) 110px 120px;align-items:center;gap:12px;padding:0 18px}
+.thead{height:42px;background:var(--card2);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);position:sticky;top:var(--top)}
+.trow{min-height:52px;border-top:1px solid var(--line);cursor:pointer;transition:background .18s var(--ease),transform .18s var(--ease)}
+.trow:hover{background:#FAF9F6}
+.trow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.trow.selected{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.tname{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsub{font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:11px;background:var(--card2);color:var(--muted)}
+.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.ready{background:var(--accent-soft);color:var(--accent)}
+.badge.review{background:var(--amber-soft);color:var(--amber)}
+.badge.wait{background:#EDEDEF;color:#6E6E76}
+.tnum{text-align:right;font-size:13px}
+.rowdetail{grid-column:1/-1;display:none;padding:0 0 16px;font-size:13px;color:var(--muted)}
+.trow.open .rowdetail{display:block}
+
+/* ---------- Focus rail ---------- */
+.railcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:20px}
+.rail-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.step{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.rail h3{font-size:22px;line-height:1.15;letter-spacing:-.02em;font-weight:500;margin:16px 0 6px}
+.rail-note{font-size:13px;color:var(--muted);margin:0 0 18px}
+.live{display:flex;align-items:baseline;gap:8px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:18px}
+.live b{font-size:30px;font-weight:500;letter-spacing:-.03em;color:var(--accent)}
+.live span{font-size:12px;color:var(--muted)}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r-row);background:#fff;text-align:left;transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease)}
+.opt:hover{border-color:var(--accent);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.opt .ot{font-size:14px;font-weight:500}
+.opt .od{font-size:12px;color:var(--muted);margin-top:2px}
+.opt .ok{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--faint);flex:none}
+.opt[aria-pressed="true"] .ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.rail-actions{display:flex;align-items:center;gap:10px;margin-top:18px}
+.rail-actions .pill{flex:1}
+.ghost{border:0;background:transparent;color:var(--muted);font-size:13px;padding:10px}
+.hint{margin-top:16px;font-size:11px;color:var(--faint);line-height:1.6}
+.mobile-only{display:none}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1099px){
+  .pc-shell{grid-template-columns:64px minmax(0,1fr)}
+  .pc-nav{padding:18px 10px;align-items:center}
+  .brand span,.navitem span,.navfoot{display:none}
+  .navitem{justify-content:center;padding:0}
+  .pc-rail{grid-column:2;grid-row:3;position:static;height:auto;border-left:0;border-top:1px solid var(--line);padding:24px 28px 120px}
+  .pc-top,.pc-main{grid-column:2}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(2){border-right:0}
+  .kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media (max-width:719px){
+  :root{--top:56px}
+  .pc-shell{display:block;padding-bottom:142px}
+  .pc-nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:64px;flex-direction:row;justify-content:space-around;align-items:center;border-right:0;border-top:1px solid var(--line);padding:0 6px;background:#F2F0EB;z-index:40}
+  .brand,.navfoot{display:none}
+  .navlist{flex-direction:row;width:100%;justify-content:space-around;gap:0}
+  .navitem{width:auto;min-width:56px;min-height:50px;flex-direction:column;gap:3px;font-size:10px;border-radius:14px}
+  .navitem svg{width:19px;height:19px}
+  .navitem span{display:block}
+  .pc-top{height:56px;padding:0 16px;gap:8px}
+  .crumb{display:none}
+  .top-title{font-size:17px}
+  .search{width:42px;padding:0 12px}
+  .search::placeholder{color:transparent}
+  .pill[data-density]{display:none}
+  .pc-main{padding:18px 14px 24px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px}
+  .kpi{padding:13px 12px}
+  .kpi .k-value{font-size:24px}
+  .section-head h2{font-size:19px;width:100%;margin-bottom:6px}
+  .chips{width:100%}
+  .thead{display:none}
+  .trow{grid-template-columns:1fr auto;gap:6px 10px;padding:14px 14px;min-height:68px}
+  .trow .tname{grid-column:1}
+  .trow .badge{grid-column:2;grid-row:1}
+  .trow .tstatus{display:none}
+  .trow .tnum{grid-column:2;grid-row:2;font-size:12px}
+  .trow .rowdetail{grid-column:1/-1}
+  .pc-rail{padding:20px 14px 24px}
+  .mobile-action{display:flex;position:fixed;left:0;right:0;bottom:64px;height:72px;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(245,244,240,.96);border-top:1px solid var(--line);z-index:35}
+  .mobile-action .pill{height:52px;flex:1;border-radius:16px;background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500}
+  .mobile-action .ghost{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+.pc-shell.compact .trow{min-height:36px}
+.pc-shell.compact .pc-main{padding-top:16px}
+.pc-shell.compact .kpi{padding-top:10px;padding-bottom:10px}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+</svg>
+
+<div class="pc-shell" id="shell">
+  <nav class="pc-nav" aria-label="Primary">
+    <div class="brand"><i></i><span>fleet°</span></div>
+    <div class="navlist">
+      <a class="navitem" href="#overview" aria-current="page"><svg><use href="#i-grid"/></svg><span>Overview</span></a>
+      <a class="navitem" href="#systems"><svg><use href="#i-rows"/></svg><span>Systems</span></a>
+      <a class="navitem" href="#signals"><svg><use href="#i-chart"/></svg><span>Signals</span></a>
+      <a class="navitem" href="#queue"><svg><use href="#i-chat"/></svg><span>Queue</span></a>
+      <a class="navitem" href="#settings"><svg><use href="#i-gear"/></svg><span>Settings</span></a>
+    </div>
+    <div class="navfoot"><strong>Demo data</strong>This template shows sample records. No messages are sent.</div>
+  </nav>
+
+  <header class="pc-top">
+    <div class="crumb">Workspace / <b>Overview</b></div>
+    <div class="top-title">Fleet review</div>
+    <input class="search" id="search" type="search" placeholder="Search systems" aria-label="Search systems">
+    <button class="pill" id="density" data-density type="button">Compact</button>
+    <button class="pill primary" id="newReview" type="button">New review</button>
+  </header>
+
+  <main class="pc-main" id="overview">
+    <section class="kpis" aria-label="Summary">
+      <div class="kpi active"><div class="k-label">Systems</div><div class="k-value num">25</div><div class="k-sub">Live apps and tools</div></div>
+      <div class="kpi"><div class="k-label">Open items</div><div class="k-value num" id="openCount">7</div><div class="k-sub">Needs a human decision</div></div>
+      <div class="kpi"><div class="k-label">Drafts</div><div class="k-value num">3</div><div class="k-sub">Nothing sent automatically</div></div>
+      <div class="kpi"><div class="k-label">This week</div><div class="k-value num">12</div><div class="k-sub">Verified changes</div></div>
+    </section>
+
+    <div class="section-head" id="systems">
+      <h2>Systems</h2>
+      <div class="chips" role="group" aria-label="Filter systems">
+        <button class="chip" data-filter="all" aria-pressed="true">Everything</button>
+        <button class="chip" data-filter="ready" aria-pressed="false">Ready</button>
+        <button class="chip" data-filter="review" aria-pressed="false">Needs review</button>
+        <button class="chip" data-filter="wait" aria-pressed="false">Waiting</button>
+      </div>
+    </div>
+
+    <section class="tablewrap" aria-label="System list">
+      <div class="thead" aria-hidden="true"><div>System</div><div>Status</div><div class="tnum">Score</div><div class="tnum">Owner</div></div>
+      <div id="rows">
+        <div class="trow selected" tabindex="0" role="button" data-name="Lumi editor" data-status="ready" data-score="94" data-note="Timeline, trim, captions and muted canvas preview verified. Export uses the same renderer." data-owner="Ari">
+          <div><div class="tname">Lumi editor</div><div class="tsub">Video editing / vercel.app</div></div>
+          <div><span class="badge ready">Ready</span></div><div class="tnum num">94</div><div class="tnum">Ari</div>
+          <div class="rowdetail">Timeline, trim, captions and muted canvas preview verified. Export uses the same renderer.</div>
+        </div>
+        <div class="trow" tabindex="0" role="button" data-name="Klaudius intake" data-status="review" data-score="81" data-note="Lead intake is real. Outreach remains drafts until a human confirms sending." data-owner="Ari">
+          <div><div class="tname">Klaudius intake</div><div class="tsub">Lead dashboard / vercel.app</div></div>
+          <div><span class="badge review">Needs review</span></div><div class="tnum num">81</div><div class="tnum">Ari</div>
+          <div class="rowdetail">Lead intake is real. Outreach remains drafts until a human confirms sending.</div>
+        </div>
+        <div class="trow" tabindex="0" role="button" data-name="Estimator fleet" data-status="ready" data-score="90" data-note="Seven estimator tools pass the shared smoke suite." data-owner="Ari">
+          <div><div class="tname">Estimator fleet</div><div class="tsub">Seven tools / pages.dev</div></div>
+          <div><span class="badge ready">Ready</span></div><div class="tnum num">90</div><div class="tnum">Ari</div>
+          <div class="rowdetail">Seven estimator tools pass the shared smoke suite.</div>
+        </div>
+        <div class="trow" tabindex="0" role="button" data-name="Memory observatory" data-status="review" data-score="76" data-note="Static snapshot with big-memory references. Awaiting PC-style port decision." data-owner="Ari">
+          <div><div class="tname">Memory observatory</div><div class="tsub">Local dashboard / html</div></div>
+          <div><span class="badge review">Needs review</span></div><div class="tnum num">76</div><div class="tnum">Ari</div>
+          <div class="rowdetail">Static snapshot with big-memory references. Awaiting PC-style port decision.</div>
+        </div>
+        <div class="trow" tabindex="0" role="button" data-name="OpenReply worker" data-status="wait" data-score="58" data-note="Host and SSH keys still missing. No autonomous replies are enabled." data-owner="Ari">
+          <div><div class="tname">OpenReply worker</div><div class="tsub">Messaging / vercel.app</div></div>
+          <div><span class="badge wait">Waiting</span></div><div class="tnum num">58</div><div class="tnum">Ari</div>
+          <div class="rowdetail">Host and SSH keys still missing. No autonomous replies are enabled.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="pc-rail" aria-label="Focus panel">
+    <div class="railcard">
+      <div class="rail-top"><span>Focus</span><span class="step" id="stepLabel">Step 1 of 3</span></div>
+      <h3 id="focusName">Lumi editor</h3>
+      <p class="rail-note" id="focusNote">Timeline, trim, captions and muted canvas preview verified. Export uses the same renderer.</p>
+      <div class="live"><b class="num" id="focusMetric">94</b><span id="metricLabel">readiness score</span></div>
+      <p class="rail-note" id="stepTitle" style="margin-bottom:10px">Which outcome matters?</p>
+      <div class="opts" id="opts"></div>
+      <div class="rail-actions">
+        <button class="pill primary" id="railPrimary" type="button">Next</button>
+        <button class="ghost" id="reset" type="button">Start again</button>
+      </div>
+      <p class="hint">Keys 1–9 select an option. Enter advances. Everything here is a draft; nothing is sent before you explicitly confirm it.</p>
+      <p class="hint" id="liveStatus" role="status" aria-live="polite">Ready.</p>
+    </div>
+  </aside>
+
+  <div class="mobile-action">
+    <button class="pill" id="mobilePrimary" type="button">Save draft</button>
+    <button class="ghost" id="mobileGhost" type="button">Review queue</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".trow"));
+  var opts = document.getElementById("opts");
+  var stepLabel = document.getElementById("stepLabel");
+  var stepTitle = document.getElementById("stepTitle");
+  var liveStatus = document.getElementById("liveStatus");
+  var railPrimary = document.getElementById("railPrimary");
+  var focusName = document.getElementById("focusName");
+  var focusNote = document.getElementById("focusNote");
+  var focusMetric = document.getElementById("focusMetric");
+  var metricLabel = document.getElementById("metricLabel");
+  var selected = rows[0];
+  var step = 0;
+  var picked = [];
+
+  var steps = [
+    { title:"Which outcome matters?", options:[
+      {t:"Book a visit",d:"Turn this system into a scheduled review"},
+      {t:"Send a draft",d:"Prepare an honest message for a human to approve"},
+      {t:"Mark follow-up",d:"Keep it in the review queue"}
+    ]},
+    { title:"When should it happen?", options:[
+      {t:"Today",d:"Highest priority"},
+      {t:"Within 3 days",d:"Normal queue"},
+      {t:"Next week",d:"Low pressure"}
+    ]},
+    { title:"Confirm the next step", options:[
+      {t:"Save draft",d:"No message is sent"},
+      {t:"Add to queue",d:"A human reviews before anything is sent"}
+    ]}
+  ];
+
+  function renderStep(){
+    stepLabel.textContent = "Step " + (step+1) + " of " + steps.length;
+    stepTitle.textContent = steps[step].title;
+    opts.innerHTML = "";
+    steps[step].options.forEach(function(o,i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      b.setAttribute("aria-pressed", picked[step] === i ? "true" : "false");
+      b.innerHTML = '<span class="ok num">' + (i+1) + '</span><span><span class="ot">' + o.t + '</span><span class="od">' + o.d + '</span></span>';
+      b.addEventListener("click", function(){ choose(i); });
+      opts.appendChild(b);
+    });
+    railPrimary.textContent = step === steps.length-1 ? "Finish" : "Next";
+  }
+
+  function choose(i){
+    picked[step] = i;
+    renderStep();
+    liveStatus.textContent = "Selected: " + steps[step].options[i].t;
+    if (step < steps.length-1) { step += 1; renderStep(); }
+  }
+
+  function selectRow(row){
+    if (!row) return;
+    rows.forEach(function(r){ r.classList.remove("selected"); });
+    row.classList.add("selected");
+    selected = row;
+    focusName.textContent = row.dataset.name;
+    focusNote.textContent = row.dataset.note;
+    focusMetric.textContent = row.dataset.score;
+    metricLabel.textContent = "readiness score";
+    liveStatus.textContent = row.dataset.name + " selected.";
+  }
+
+  rows.forEach(function(row){
+    row.addEventListener("click", function(){
+      selectRow(row);
+      row.classList.toggle("open");
+    });
+    row.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); row.click(); }
+    });
+  });
+
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      var f = chip.dataset.filter;
+      document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      rows.forEach(function(r){
+        var show = f === "all" || r.dataset.status === f;
+        r.hidden = !show;
+      });
+      liveStatus.textContent = "Filter: " + f;
+    });
+  });
+
+  document.getElementById("search").addEventListener("input", function(e){
+    var q = e.target.value.toLowerCase();
+    rows.forEach(function(r){ r.hidden = r.textContent.toLowerCase().indexOf(q) === -1; });
+  });
+
+  document.getElementById("density").addEventListener("click", function(){
+    document.getElementById("shell").classList.toggle("compact");
+  });
+
+  function advance(){
+    if (step < steps.length-1) { step += 1; renderStep(); liveStatus.textContent = "Step " + (step+1) + "."; }
+    else liveStatus.textContent = "Draft saved. Nothing was sent.";
+  }
+  railPrimary.addEventListener("click", advance);
+  document.getElementById("mobilePrimary").addEventListener("click", advance);
+  document.getElementById("mobileGhost").addEventListener("click", function(){
+    document.getElementById("systems").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  document.getElementById("newReview").addEventListener("click", function(){
+    step = 0; picked = []; renderStep(); liveStatus.textContent = "New review draft started.";
+  });
+  document.getElementById("reset").addEventListener("click", function(){
+    step = 0; picked = []; renderStep(); liveStatus.textContent = "Started again.";
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (/^[1-9]$/.test(e.key) && e.target.tagName !== "INPUT") {
+      var i = parseInt(e.key,10)-1;
+      if (steps[step].options[i]) choose(i);
+    }
+    if (e.key === "Escape") { step = 0; picked = []; renderStep(); }
+  });
+
+  renderStep();
+  selectRow(selected);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memory &amp; Fleet Observatory — Ari</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous" defer onload="window.__chartLoaded=true;if(window.__dashReady)rebuildCharts()"></script>
+<style>
+:root{
+  --paper:#F5F4F0; --paper-2:#F2F0EB; --card:#FFFFFF; --card-2:#EEEBE3;
+  --ink:#151816; --muted:#6A6D67; --faint:#9A9AA2; --line:rgba(21,24,22,.09);
+  --accent:#2E4A39; --accent-soft:#E3EBE5;
+  --amber:#B7791F; --amber-soft:#FBF1DF;
+  --taupe:#7E9A7F; --brass:#C9A45C; --soft:#A8A198;
+  --r-card:22px; --r-row:14px; --r-pill:999px;
+  --nav:220px; --top:60px; --rail:380px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;max-width:100%;background:var(--paper);color:var(--ink)}
+body{
+  font-family:"Inter Tight","Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.45;font-weight:400;
+  font-feature-settings:"tnum";font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-feature-settings:"tnum";font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere;word-break:break-word}
+
+/* ---------- PC shell ---------- */
+.pc-shell{
+  display:grid;
+  grid-template-columns:var(--nav) minmax(0,1fr) var(--rail);
+  grid-template-rows:var(--top) minmax(0,1fr);
+  min-height:100dvh;
+}
+.pc-nav{
+  grid-column:1;grid-row:1/-1;position:sticky;top:0;height:100dvh;overflow:auto;
+  border-right:1px solid var(--line);padding:22px 16px;
+  background:var(--paper-2);display:flex;flex-direction:column;gap:26px;z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-size:20px;font-weight:600;letter-spacing:-.03em}
+.brand-mark{
+  width:24px;height:24px;border:2px solid var(--accent);border-radius:8px;
+  display:grid;place-items:center;color:var(--accent)
+}
+.brand-mark svg{width:14px;height:14px}
+.navlist{display:flex;flex-direction:column;gap:4px}
+.navitem{
+  display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:0 12px;
+  border:0;border-radius:var(--r-pill);background:transparent;color:var(--muted);
+  text-align:left;text-decoration:none;font-size:14px
+}
+.navitem:hover{background:#E9E6DF;color:var(--ink)}
+.navitem[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.navfoot{margin-top:auto;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.navfoot strong{display:block;color:var(--ink);font-size:13px;font-weight:500;margin-bottom:3px}
+
+.pc-top{
+  grid-column:2/-1;grid-row:1;position:sticky;top:0;z-index:25;
+  display:flex;align-items:center;gap:14px;padding:0 28px;
+  background:rgba(245,244,240,.94);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line)
+}
+.crumb{font-size:12px;color:var(--faint);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb b{color:var(--ink);font-weight:500}
+.top-title{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
+.search{
+  width:190px;height:40px;border:1px solid var(--line);background:var(--card);
+  border-radius:var(--r-pill);padding:0 14px;outline:none
+}
+.search:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.search::placeholder{color:var(--faint)}
+.pill{height:40px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--line);background:transparent;white-space:nowrap}
+.pill.primary{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500}
+.pill:hover{transform:translateY(-1px);border-color:var(--accent)}
+.snapshot{display:inline-flex;align-items:center;gap:7px;padding:0 12px;height:40px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:11px;color:var(--muted);white-space:nowrap}
+.snapshot .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+.pc-main{grid-column:2;grid-row:2;min-width:0;padding:24px 28px 40px}
+.pc-rail{
+  grid-column:3;grid-row:2;position:sticky;top:var(--top);
+  height:calc(100dvh - var(--top));overflow:auto;
+  border-left:1px solid var(--line);padding:24px 22px 40px;background:var(--paper-2)
+}
+
+/* ---------- Source + title ---------- */
+.source-card{
+  display:flex;gap:14px;align-items:flex-start;padding:16px 18px;margin-bottom:22px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card)
+}
+.source-mark{
+  flex:none;height:30px;padding:0 11px;border-radius:var(--r-pill);
+  display:inline-flex;align-items:center;background:var(--accent-soft);color:var(--accent);
+  font-size:11px;font-weight:600;letter-spacing:.06em
+}
+.source-card strong{display:block;font-size:14px;font-weight:600;margin-bottom:3px}
+.source-card span{display:block;font-size:12.5px;color:var(--muted)}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.page-title{font-size:30px;line-height:1.15;font-weight:500;letter-spacing:-.03em;margin:0 0 8px}
+.page-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.meta-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--line);font-size:11px;color:var(--muted);white-space:nowrap}
+.meta-chip.hot{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.meta-chip.session{font-family:var(--mono);font-size:10.5px}
+
+/* ---------- KPI ---------- */
+.kpis{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:26px
+}
+.kpi{padding:16px 18px 14px;border-right:1px solid var(--line);min-width:0}
+.kpi:last-child{border-right:0}
+.kpi .k-label{font-size:12px;color:var(--faint);letter-spacing:.02em}
+.kpi .k-value{font-size:28px;line-height:1.1;font-weight:500;letter-spacing:-.03em;margin-top:6px}
+.kpi .k-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.kpi.active .k-value{color:var(--accent)}
+
+/* ---------- Section + table ---------- */
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.section-head h2{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:0 auto 0 0}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{height:32px;padding:0 13px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);font-size:12px;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.count{font-size:11px;color:var(--faint);white-space:nowrap}
+.tablewrap{border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);overflow:hidden}
+.thead,.trow{
+  display:grid;
+  grid-template-columns:minmax(200px,1.5fr) 104px 126px minmax(220px,1.8fr) 84px;
+  align-items:center;gap:12px;padding:0 16px
+}
+.thead{height:42px;background:var(--card-2);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.th{cursor:pointer;user-select:none}
+.th:hover{color:var(--accent)}
+.trow{min-height:52px;border-top:1px solid var(--line);cursor:pointer;transition:background .18s var(--ease),transform .18s var(--ease)}
+.trow:hover{background:#FAF9F6}
+.trow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.trow.selected{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.trow>div{min-width:0}
+.tname{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsub{font-size:11px;color:var(--muted);font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-detail{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.c-open{text-align:right;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:11px;background:var(--card-2);color:var(--muted);white-space:nowrap}
+.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.live{background:var(--accent-soft);color:var(--accent)}
+.badge.ready{background:#EDEBE5;color:var(--muted)}
+.badge.reference{background:var(--card-2);color:var(--ink)}
+.badge.warn{background:var(--amber-soft);color:var(--amber)}
+.badge.block{background:#EDEDEF;color:#6E6E76}
+.rowdetail{grid-column:1/-1;display:none;padding:0 0 16px;font-size:12.5px;color:var(--muted)}
+.trow.open .rowdetail{display:flex;flex-direction:column;gap:5px}
+.rowdetail .nx{color:var(--ink)}
+.empty{padding:22px;text-align:center;color:var(--faint);font-size:12px}
+
+/* ---------- Cards + charts ---------- */
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.chart-card,.section-card{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;min-width:0;overflow:hidden
+}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.card-head h3,.card-head h2{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:0}
+.card-sub{margin:3px 0 0;color:var(--muted);font-size:12px}
+.tag{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 9px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--paper-2);white-space:nowrap}
+.card-body{padding:16px 18px}
+.chartbox{position:relative;height:190px}
+.chartbox canvas{width:100%!important;height:100%!important}
+.fb{height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:auto}
+.fb-ring{width:140px;height:140px;border-radius:50%;margin:0 auto;position:relative;flex:none}
+.fb-ring:after{content:"";position:absolute;inset:32px;border-radius:50%;background:var(--card)}
+.fb-row{display:grid;grid-template-columns:118px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.fb-track{height:7px;background:var(--card-2);border-radius:99px;overflow:hidden}
+.fb-track i{display:block;height:100%;border-radius:99px}
+.fb-row b{text-align:right;color:var(--ink);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;color:var(--muted);font-size:11px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.hidden{display:none!important}
+
+/* ---------- Memory + open items ---------- */
+.memory-card{grid-column:1/-1;margin-bottom:14px}
+.memhead{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start;padding:18px 18px 0}
+.mempath{margin:14px 18px 0;padding:9px 12px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow-x:auto;white-space:nowrap}
+.memgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);margin:14px 18px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.memcell{background:var(--card);padding:11px 13px;min-width:0}
+.memcell .k{font-size:10px;color:var(--faint);letter-spacing:.08em;text-transform:uppercase}
+.memcell .v{margin-top:4px;font-size:16px;font-weight:500;overflow-wrap:anywhere}
+.memcell .v.sm{font-size:11.5px;font-weight:400;line-height:1.45}
+.tokenbar{height:8px;border-radius:99px;overflow:hidden;background:var(--card-2);margin:14px 18px 0;display:flex}
+.tokenbar i{display:block;height:100%}
+.tokenlegend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 18px 0;color:var(--muted);font-size:10.5px}
+.notebox{margin:14px 18px 18px;padding:12px 14px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:12px}
+.notebox b{color:var(--ink);font-weight:600}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.item{padding:13px 14px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px}
+.item b{display:block;color:var(--ink);font-size:12.5px;font-weight:600;margin-bottom:5px}
+.item p{margin:0;color:var(--muted);font-size:12px}
+.item .nx{margin-top:7px;color:var(--accent);font-size:11.5px;font-weight:500}
+.commands .cmd{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 18px;padding:10px 12px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow-x:auto}
+.commands .cmd span{white-space:nowrap}
+.cmd-copy{flex:none;height:30px;padding:0 11px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);font-size:11px}
+.cmd-copy:hover{border-color:var(--accent);color:var(--accent)}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--faint);font-size:11px;line-height:1.7}
+
+/* ---------- Focus rail ---------- */
+.railcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.railcard + .railcard{margin-top:14px}
+.rail-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.step{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.railcard h3{font-size:22px;line-height:1.15;letter-spacing:-.02em;font-weight:500;margin:16px 0 6px}
+.rail-note{font-size:13px;color:var(--muted);margin:0 0 18px}
+.live{display:flex;align-items:baseline;gap:8px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:18px}
+.live b{font-size:30px;font-weight:500;letter-spacing:-.03em;color:var(--accent)}
+.live span{font-size:12px;color:var(--muted)}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease)}
+.opt:hover{border-color:var(--accent);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.opt .ok{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--faint);flex:none}
+.opt[aria-pressed="true"] .ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.opt .ot{font-size:14px;font-weight:500}
+.opt .od{font-size:12px;color:var(--muted);margin-top:2px}
+.rail-actions{display:flex;align-items:center;gap:10px;margin-top:18px}
+.rail-actions .pill{flex:1}
+.ghost{border:0;background:transparent;color:var(--muted);font-size:13px;padding:10px}
+.hint{margin-top:16px;font-size:11px;color:var(--faint);line-height:1.6}
+.anchor-path{padding:10px 12px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;font-family:var(--mono);font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin:14px 0}
+.anchor .pill{width:100%}
+.mobile-action{display:none}
+
+/* ---------- Responsive ---------- */
+@media (min-width:1100px) and (max-width:1439px){
+  .thead,.trow{grid-template-columns:minmax(150px,1fr) 110px 80px}
+  .thead .th-group,.trow .c-group,.thead .th-detail,.trow .c-detail{display:none}
+}
+@media (max-width:1099px){
+  .pc-shell{grid-template-columns:64px minmax(0,1fr)}
+  .pc-nav{padding:18px 10px;align-items:center}
+  .brand span,.navitem span,.navfoot{display:none}
+  .navitem{justify-content:center;padding:0}
+  .pc-rail{grid-column:2;grid-row:3;position:static;height:auto;border-left:0;border-top:1px solid var(--line);padding:24px 28px 120px}
+  .pc-top,.pc-main{grid-column:2}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(2){border-right:0}
+  .kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media (max-width:719px){
+  :root{--top:56px}
+  .pc-shell{display:block;padding-bottom:142px}
+  .pc-nav{
+    position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:64px;
+    flex-direction:row;justify-content:space-around;align-items:center;
+    border-right:0;border-top:1px solid var(--line);padding:0 6px;z-index:40
+  }
+  .brand,.navfoot{display:none}
+  .navlist{flex-direction:row;width:100%;justify-content:space-around;gap:0}
+  .navitem{width:auto;min-width:56px;min-height:50px;flex-direction:column;gap:3px;font-size:10px;border-radius:14px;padding:4px}
+  .navitem svg{width:19px;height:19px}
+  .navitem span{display:block}
+  .pc-top{height:56px;padding:0 14px;gap:8px}
+  .crumb,.snapshot,#density,#copyTop{display:none}
+  .top-title{font-size:17px}
+  .search{width:42px;padding:0 12px}
+  .search::placeholder{color:transparent}
+  .pc-main{padding:18px 14px 24px}
+  .page-title{font-size:26px}
+  .source-card{padding:14px;gap:10px}
+  .source-mark{height:26px;padding:0 9px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px}
+  .kpi{padding:13px 12px}
+  .kpi .k-value{font-size:24px}
+  .section-head h2{font-size:19px;width:100%;margin-bottom:6px}
+  .chips{width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+  .chart-grid{grid-template-columns:1fr}
+  .chartbox{height:190px}
+  .fb-row{grid-template-columns:96px minmax(0,1fr) 48px}
+  .thead{display:none}
+  .trow{grid-template-columns:1fr auto;gap:6px 10px;padding:14px;min-height:68px}
+  .trow .c-name{grid-column:1;grid-row:1}
+  .trow .c-status{grid-column:2;grid-row:1}
+  .trow .c-group,.trow .c-open{display:none}
+  .trow .c-detail{
+    grid-column:1/-1;grid-row:2;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:var(--muted);
+    white-space:normal;min-width:0;overflow-wrap:anywhere;word-break:break-word
+  }
+  .trow .rowdetail{grid-column:1/-1;grid-row:3}
+  .memgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .memhead{padding:16px 14px 0}
+  .mempath,.tokenbar,.tokenlegend,.notebox{margin-left:14px;margin-right:14px}
+  .pc-rail{padding:20px 14px 24px}
+  .mobile-action{
+    display:flex;position:fixed;left:0;right:0;bottom:64px;height:72px;
+    align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    background:rgba(245,244,240,.96);border-top:1px solid var(--line);z-index:35
+  }
+  .mobile-action .mobile-label{font-size:12px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mobile-action .pill{height:52px;flex:none;border-radius:16px;background:var(--ink);color:#fff;border-color:var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+.pc-shell.compact .trow{min-height:36px}
+.pc-shell.compact .pc-main{padding-top:16px}
+.pc-shell.compact .kpi{padding-top:10px;padding-bottom:10px}
+@media (max-width:719px){.pc-shell.compact .trow{min-height:60px}}
+@media print{
+  body{background:#fff;color:#111}
+  .pc-nav,.pc-top,.chips,.cmd-copy,.mobile-action{display:none!important}
+  .pc-shell{display:block}.pc-main,.pc-rail{padding:0;border:0}
+  .chart-card,.section-card,.kpi,.source-card{background:#fff;border-color:#bbb}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-studio" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-3 3-3-3z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 20h18z"/><path d="M12 10v4m0 3h.01"/></symbol>
+</svg>
+
+<div class="pc-shell" id="shell" data-od-id="shell">
+  <nav class="pc-nav" aria-label="Primary" data-od-id="sidebar">
+    <div class="brand"><span class="brand-mark"><svg><use href="#i-grid"/></svg></span><span>memory°</span></div>
+    <div class="navlist">
+      <button class="navitem" type="button" data-view="all" aria-current="page"><svg><use href="#i-grid"/></svg><span>Everything</span></button>
+      <button class="navitem" type="button" data-view="Memory"><svg><use href="#i-memory"/></svg><span>Big memory</span></button>
+      <button class="navitem" type="button" data-view="Live apps"><svg><use href="#i-live"/></svg><span>Live apps</span></button>
+      <button class="navitem" type="button" data-view="Local studio"><svg><use href="#i-studio"/></svg><span>Local studio</span></button>
+      <button class="navitem" type="button" data-view="Tools"><svg><use href="#i-tools"/></svg><span>Tools</span></button>
+      <button class="navitem" type="button" data-view="Needs action"><svg><use href="#i-alert"/></svg><span>Needs action</span></button>
+    </div>
+    <div class="navfoot"><strong>Static snapshot</strong>Parsed from local memory files and recorded command output. No live data calls. Optional chart CDN degrades to inline fallbacks.</div>
+  </nav>
+
+  <header class="pc-top" data-od-id="topbar">
+    <div class="crumb">Ari / Memory / <b>Observatory</b></div>
+    <div class="top-title">Memory &amp; Fleet Observatory</div>
+    <input class="search" id="q" type="search" placeholder="Find a system" aria-label="Find a system">
+    <button class="pill" id="density" type="button">Compact</button>
+    <button class="pill primary" id="copyTop" type="button">Copy path</button>
+    <div class="snapshot"><span class="dot"></span><span>SNAPSHOT · 2026-11-27</span></div>
+  </header>
+
+  <main class="pc-main" id="overview">
+    <section class="source-card" data-od-id="source-contract">
+      <span class="source-mark">SRC</span>
+      <div>
+        <strong>Grounded in the full igloo-room session exports.</strong>
+        <span>Every value below was parsed from local files or recorded command output. Summaries are display only; the big export stays verbatim. Chart.js is optional — inline fallbacks work offline.</span>
+      </div>
+    </section>
+
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Memory &amp; Fleet Observatory</h1>
+        <div class="page-meta">
+          <span class="meta-chip hot">BIG MEMORY · 109.2 MB</span>
+          <span class="meta-chip session">ses_ecd2746d7ffe7zY4Bykv41XEf0</span>
+          <button class="pill" id="copySessionTop" type="button">Copy session ID</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="kpis" data-od-id="kpis" aria-label="Summary">
+      <div class="kpi active"><div class="k-label">Big memory</div><div class="k-value num">109.2 MB</div><div class="k-sub">4,625 messages · 31.5M input tokens · 361 URLs</div></div>
+      <div class="kpi"><div class="k-label">Public endpoints</div><div class="k-value num">9</div><div class="k-sub">2 Vercel apps + 7 GitHub Pages estimators</div></div>
+      <div class="kpi"><div class="k-label">Verification suites</div><div class="k-value num">7 / 8</div><div class="k-sub">all PASS; studio PARTIAL (255/273)</div></div>
+      <div class="kpi"><div class="k-label">Open items</div><div class="k-value num">7</div><div class="k-sub">access, setting, DNS, keys, security</div></div>
+    </section>
+
+    <div class="section-head" id="systems">
+      <h2>Systems</h2>
+      <div class="chips" role="group" aria-label="Filter systems">
+        <button class="chip" type="button" data-view="all" aria-pressed="true">Everything</button>
+        <button class="chip" type="button" data-view="Memory" aria-pressed="false">Big memory</button>
+        <button class="chip" type="button" data-view="Live apps" aria-pressed="false">Live apps</button>
+        <button class="chip" type="button" data-view="Local studio" aria-pressed="false">Local studio</button>
+        <button class="chip" type="button" data-view="Tools" aria-pressed="false">Tools</button>
+        <button class="chip" type="button" data-view="Needs action" aria-pressed="false">Needs action</button>
+      </div>
+      <span class="count" id="shown">0 systems</span>
+    </div>
+
+    <section class="tablewrap" data-od-id="systems-table" aria-label="System list">
+      <div class="thead" aria-hidden="true">
+        <div class="th" data-k="name">System</div>
+        <div class="th th-group" data-k="group">Group</div>
+        <div class="th" data-k="status">Status</div>
+        <div class="th th-detail" data-k="detail">Detail</div>
+        <div class="th">Open</div>
+      </div>
+      <div id="rows"></div>
+      <div class="empty" id="empty" style="display:none">No systems match this view.</div>
+    </section>
+
+    <div class="section-head" style="margin-top:28px">
+      <h2>Signals</h2>
+      <span class="count">Recorded output, not estimates</span>
+    </div>
+
+    <section class="chart-grid" data-od-id="charts">
+      <article class="chart-card" data-scope="Memory">
+        <div class="card-head"><div><h3>Memory anatomy</h3><p class="card-sub">Who spoke in ses_ecd2746… and how often</p></div><span class="tag">big export</span></div>
+        <div class="card-body"><div class="chartbox"><canvas id="c-mem"></canvas><div class="fb" id="fb-mem" style="display:none"></div></div><div class="legend" id="leg-mem"></div></div>
+      </article>
+      <article class="chart-card" data-scope="fleet">
+        <div class="card-head"><div><h3>Fleet health</h3><p class="card-sub">Updates with the View filter</p></div><span class="tag" id="healthCount">24 systems</span></div>
+        <div class="card-body"><div class="chartbox"><canvas id="c-health"></canvas><div class="fb" id="fb-health" style="display:none"></div></div><div class="legend" id="leg-health"></div></div>
+      </article>
+      <article class="chart-card" data-scope="fleet">
+        <div class="card-head"><div><h3>Build cadence</h3><p class="card-sub">Commits per day across nine git-backed repos</p></div><span class="tag">real git log</span></div>
+        <div class="card-body"><div class="chartbox"><canvas id="c-cadence"></canvas><div class="fb" id="fb-cadence" style="display:none"></div></div><div class="legend"><span>Peak: <b style="color:var(--accent)">21 commits on 2026-11-18</b></span></div></div>
+      </article>
+      <article class="chart-card" data-scope="fleet">
+        <div class="card-head"><div><h3>Verification pass rate</h3><p class="card-sub">Recorded suite output, not estimates</p></div><span class="tag">6 full · 1 partial</span></div>
+        <div class="card-body"><div class="chartbox"><canvas id="c-smoke"></canvas><div class="fb" id="fb-smoke" style="display:none"></div></div><div class="legend"><span>56/56 fleet assertions · studio 255/273</span></div></div>
+      </article>
+    </section>
+
+    <section class="section-card memory-card" id="bigMemory" data-scope="Memory" data-od-id="big-memory">
+      <div class="memhead">
+        <div><h2>Big memory — canonical reference <span class="tag">source of truth</span></h2><p class="card-sub">Full exported session, imported via opencode session export. Kept verbatim; summaries are display only.</p></div>
+        <button class="pill" id="copyMem" type="button">Copy memory path</button>
+      </div>
+      <div class="mempath">C:/Users/Arian/igloo_room_build_memory.json</div>
+      <div class="memgrid">
+        <div class="memcell"><div class="k">Session</div><div class="v sm">ses_ecd2746d7ffe7zY4Bykv41XEf0</div></div>
+        <div class="memcell"><div class="k">Messages</div><div class="v num">4,625</div></div>
+        <div class="memcell"><div class="k">User turns</div><div class="v num">353</div></div>
+        <div class="memcell"><div class="k">Tool calls</div><div class="v num">3,752</div></div>
+        <div class="memcell"><div class="k">Unique URLs</div><div class="v num">361</div></div>
+        <div class="memcell"><div class="k">Compactions</div><div class="v num">47</div></div>
+        <div class="memcell"><div class="k">Window</div><div class="v sm">2026-10-13 → 2026-11-15</div></div>
+        <div class="memcell"><div class="k">Outcome</div><div class="v sm" style="color:var(--accent)">succeeded</div></div>
+      </div>
+      <div class="tokenbar" title="Token composition">
+        <i style="width:94.39%;background:var(--accent)" title="input"></i>
+        <i style="width:4.21%;background:var(--taupe)" title="output"></i>
+        <i style="width:1.40%;background:var(--brass)" title="reasoning"></i>
+      </div>
+      <div class="tokenlegend">
+        <span><i class="dot" style="background:var(--accent)"></i> input 31,473,410</span>
+        <span><i class="dot" style="background:var(--taupe)"></i> output 1,402,614</span>
+        <span><i class="dot" style="background:var(--brass)"></i> reasoning 469,094</span>
+      </div>
+      <div class="notebox"><b>Before claiming a chat is missing:</b> search the big memory with C:/Users/Arian/opencode_master_memory/search_sessions.py. The 25-reference-site list came from this session (messages msg_1d6e0134… and msg_1d813085…). Top tools: shell 1,990 · read 605 · write 487 · edit 385 · grep 81.</div>
+    </section>
+
+    <section class="section-card" data-scope="Memory" style="margin-bottom:14px">
+      <div class="card-head"><div><h3>Companion memory files</h3><p class="card-sub">Index, persistent inventory and a 206-file master memory root</p></div></div>
+      <div class="card-body"><div class="items">
+        <div class="item"><b>Primary export · 327 KB</b><p>igloo_room_memory.json — 35 messages, 2 user turns, session ses_e1f0b2521ffeP5GKkQcdOgdQlg. Contains the original request: “download the whole chat and create a memory file not just context, everything”.</p></div>
+        <div class="item"><b>Index + inventory</b><p>igloo_room_memory_README.md and igloo_room_persistent_memory.md hold session IDs, decisions, open issues, the 25-site list and OpenReply deployment state.</p></div>
+        <div class="item"><b>Master memory · 206 files</b><p>C:/Users/Arian/opencode_master_memory — session_index.txt, per-session JSON + summaries, filesystem log and the session search tool. Summaries first, lazy-load full exports.</p></div>
+        <div class="item"><b>Site inventory</b><p>site-inventory.json: 4 categories, 2 reference-site sets. Canonical record of clones, analyses and live builds.</p></div>
+      </div></div>
+    </section>
+
+    <section class="section-card" data-od-id="open-items" style="margin-bottom:14px">
+      <div class="card-head"><div><h3>Open items &amp; exact next moves</h3><p class="card-sub">7 items · human decisions only</p></div><span class="tag">7 items</span></div>
+      <div class="card-body"><div class="items" id="openItems"></div></div>
+    </section>
+
+    <section class="section-card commands" data-od-id="recall-commands">
+      <div class="card-head"><div><h3>Recall commands</h3><p class="card-sub">Local only · no system-wide changes</p></div></div>
+      <div class="cmd"><span>python C:/Users/Arian/opencode_master_memory/search_sessions.py "igloo room"</span><button class="cmd-copy" type="button">Copy</button></div>
+      <div class="cmd"><span>opencode session import C:/Users/Arian/igloo_room_build_memory.json</span><button class="cmd-copy" type="button">Copy</button></div>
+      <div class="cmd"><span>Get-Content C:/Users/Arian/igloo_room_persistent_memory.md</span><button class="cmd-copy" type="button">Copy</button></div>
+      <div class="cmd"><span>node C:/Users/Arian/control-center-server.cjs  # live probes at 127.0.0.1:4875</span><button class="cmd-copy" type="button">Copy</button></div>
+      <div class="cmd"><span>cd C:/Users/Arian/lumi-edits-clone; $env:PORT='3000'; node tools/local-server.cjs</span><button class="cmd-copy" type="button">Copy</button></div>
+    </section>
+
+    <footer>
+      Sources: igloo_room_build_memory.json + igloo_room_memory.json (parsed 2026-11-27), igloo_room_memory_README.md, igloo_room_persistent_memory.md, site-inventory.json, SHIPPING_SUMMARY.md, fleet-results.json and real git logs.<br>
+      Every number was extracted from those files or recorded command output. No invented users, revenue, leads, phone numbers or AI behaviour. Charts fall back to inline SVG when the CDN is unavailable — this file works offline.
+    </footer>
+  </main>
+
+  <aside class="pc-rail" aria-label="Focus panel">
+    <div class="railcard">
+      <div class="rail-top"><span>Focus</span><span class="step" id="focusStep">Memory</span></div>
+      <h3 id="focusName">Big memory (build export)</h3>
+      <p class="rail-note" id="focusNote">109.2 MB · ses_ecd2746d7ffe7zY4Bykv41XEf0 · 4,625 messages, 31,473,410 input tokens, 361 URLs, 47 compactions · outcome succeeded.</p>
+      <div class="live"><b class="num" id="focusMetric">109.2 MB</b><span id="metricLabel">canonical export</span></div>
+      <p class="rail-note" id="actionTitle" style="margin-bottom:10px">Which next move fits?</p>
+      <div class="opts" id="opts"></div>
+      <div class="rail-actions">
+        <button class="pill primary" id="railPrimary" type="button">Open source</button>
+        <button class="ghost" id="reset" type="button">Start again</button>
+      </div>
+      <p class="hint">Keys 1–3 choose an action. <span id="queueCount">0</span> local review entries. Nothing is sent from this dashboard.</p>
+      <p class="hint" id="liveStatus" role="status" aria-live="polite">Ready.</p>
+    </div>
+    <div class="railcard anchor">
+      <div class="rail-top"><span>Big memory</span><span class="step">source of truth</span></div>
+      <div class="anchor-path">C:/Users/Arian/igloo_room_build_memory.json</div>
+      <button class="pill" id="copySession" type="button">Copy session ID</button>
+      <p class="hint">Before claiming a chat or URL is missing, search the big memory with search_sessions.py. No invented or remembered links are added here.</p>
+    </div>
+  </aside>
+
+  <div class="mobile-action">
+    <span class="mobile-label" id="mobileLabel">Big memory (build export)</span>
+    <button class="pill" id="mobilePrimary" type="button">Open source</button>
+    <button class="ghost" id="mobileGhost" type="button">Focus</button>
+  </div>
+</div>
+
+<script>
+const C={accent:'#2E4A39',ink:'#151816',taupe:'#7E9A7F',brass:'#C9A45C',soft:'#A8A198',amber:'#B7791F'};
+const MEM_BIG='C:/Users/Arian/igloo_room_build_memory.json';
+const SYSTEMS=[
+  {name:'Big memory (build export)',group:'Memory',status:'Reference',url:'file:///C:/Users/Arian/igloo_room_build_memory.json',link:'Open',detail:'109.2 MB · ses_ecd2746d7ffe7zY4Bykv41XEf0 · 4,625 messages, 31,473,410 input tokens, 361 URLs, 47 compactions · outcome succeeded.'},
+  {name:'Primary memory export',group:'Memory',status:'Reference',url:'file:///C:/Users/Arian/igloo_room_memory.json',link:'Open',detail:'327 KB · ses_e1f0b2521ffeP5GKkQcdOgdQlg · 35 messages · contains the original “whole chat, not just context” request.'},
+  {name:'Persistent memory index',group:'Memory',status:'Reference',url:'file:///C:/Users/Arian/igloo_room_memory_README.md',link:'Open',detail:'Session IDs, decisions, 25 reference sites, OpenReply deployment state and change log.'},
+  {name:'Master memory root',group:'Memory',status:'Reference',url:'file:///C:/Users/Arian/opencode_master_memory/',link:'Folder',detail:'206 files · session_index.txt, per-session JSON + summaries, filesystem log, search_sessions.py.'},
+  {name:'Lumi Edits clone',group:'Live apps',status:'Live',url:'https://lumi-edits-clone.vercel.app',link:'Open',detail:'HTTP 200 · commit 00dddfe · 12 deployable API handlers · Neon lead storage verified with 2 real leads and a real edited MP4 in object storage.'},
+  {name:'Klaudius clone',group:'Live apps',status:'Live',url:'https://klaudius-clone.vercel.app',link:'Open',detail:'HTTP 200 · commit d3a9dc1 · /api/health OK (9 tables) · real freebuild and private preview flow verified.'},
+  {name:'7 estimator sites',group:'Live apps',status:'Live',url:'https://github.com/ari-builds',link:'Repos',detail:'Built, committed, pushed and live · smoke-estimators.cjs passes · verified at 1440×900 and 390×844 with 0 console errors.'},
+  {name:'AI Video Studio',group:'Local studio',status:'Ready',url:'http://127.0.0.1:4870',link:'Open',detail:'v0.1.0-beta.17 · fresh install from verified release ZIP · full synthetic smoke passed · demo setup-demo not approved.'},
+  {name:'Studio source folder',group:'Local studio',status:'Ready',url:'file:///C:/Users/Arian/ai-video-studio/',link:'Folder',detail:'C:/Users/Arian/ai-video-studio · project-local .venv, pinned Pillow, npm ci (0 vulnerabilities), HyperFrames render browser.'},
+  {name:'Lumi local server',group:'Local studio',status:'Ready',url:'http://localhost:3000',link:'Open',detail:'tools/local-server.cjs on port 3000 for smoke:plan. vercel dev fails on this Windows host.'},
+  {name:'Klaudius local server',group:'Local studio',status:'Ready',url:'http://localhost:3101',link:'Open',detail:'tools/local-server.cjs on port 3101. Port 3001 is an unrelated mem0-mcp gateway — leave it alone.'},
+  {name:'Control center',group:'Local studio',status:'Ready',url:'http://127.0.0.1:4875/',link:'Open',detail:'Live probes + 8 allowlisted on-demand smoke checks. Local-only binding at 127.0.0.1.'},
+  {name:'Invideo CLI',group:'Tools',status:'Ready',url:null,link:'',detail:'v0.1.3 · signed in as netclicksbyari@gmail.com · 20 credits · no generation or export run.'},
+  {name:'api-anything',group:'Tools',status:'Ready',url:null,link:'',detail:'v0.4.0 · local-only (--no-share --local-only --pin) · verified real call to the Hacker News API.'},
+  {name:'Scrapling',group:'Tools',status:'Ready',url:null,link:'',detail:'Installed from C:/Users/Arian/Scrapling with [fetchers] · fetched lumiedits.app (200, ~1.28 MB) and captured 51 anonymous requests.'},
+  {name:'reverse-api-engineer',group:'Tools',status:'Ready',url:null,link:'',detail:'Local MIT repo · HAR capture + typed client generation, chrome-mcp support. Not run against lumiedits.app.'},
+  {name:'search_sessions.py',group:'Tools',status:'Ready',url:'file:///C:/Users/Arian/opencode_master_memory/SEARCH_GUIDE.md',link:'Guide',detail:'Fast session search · use before claiming any chat or URL is missing. Recovered the 25-site list from the big memory in seconds.'},
+  {name:'FFmpeg / FFprobe',group:'Tools',status:'Ready',url:null,link:'',detail:'8.1.2 full build · used by the studio renderer and the Lumi canvas preview/export pipeline.'},
+  {name:'lumiedits.app API',group:'Needs action',status:'Blocked',url:'https://lumiedits.app',link:'Site',detail:'Auth is localStorage lumi_session {k,exp} with x-lumi-k header, not a login cookie. Need verifiable owner access or your own session key.',next:'Provide the k value from your own signed-in session, or repo/API access. No watermark, payment or session bypass.'},
+  {name:'On-device transcription',group:'Needs action',status:'Unavailable',url:null,link:'',detail:'Apple Silicon only in this release; reports unsupported_platform on this Windows machine.',next:'Supply a word-timed transcript, or explicitly authorize a supported tool. No paid service chosen silently.'},
+  {name:'Windows Developer Mode',group:'Needs action',status:'Action needed',url:null,link:'',detail:'18 of 273 studio tests fail with WinError 1314 because symlink-safety tests need privilege.',next:'Settings → System → For developers → Developer Mode, then rerun the unittest discovery command.'},
+  {name:'DNS records',group:'Needs action',status:'Deferred',url:null,link:'',detail:'Deferred by you. No DNS changes made.',next:'Send the exact records when ready; nothing was applied.'},
+  {name:'Provider keys',group:'Needs action',status:'Not connected',url:null,link:'',detail:'No hosted LLM/TTS/email/search/telephony/payment keys connected. No paid calls made.',next:'Add only the keys you want, in local env files. Ask first before any paid usage.'},
+  {name:'Roboflow CLI token',group:'Needs action',status:'Security',url:null,link:'',detail:'A token was pasted into chat earlier and should be treated as exposed.',next:'Revoke it and generate a new one locally if still needed.'},
+  {name:'Old S3 secret in git history',group:'Needs action',status:'Security',url:null,link:'',detail:'Credential was revoked, but the old value remains in public git history at commit 9a14ae6.',next:'Decide whether to purge that commit. No rewrite done without approval.'}
+];
+const OPEN=SYSTEMS.filter(s=>s.group==='Needs action');
+const STATUS_COLOR={Live:C.accent,Ready:C.taupe,Reference:C.ink,'Needs attention':C.amber};
+const CHART={
+  mem:{type:'doughnut',labels:['Assistant 3,767','User 353','Other 505'],data:[3767,353,505],colors:[C.accent,C.taupe,C.brass]},
+  cadence:{type:'bar',labels:['Nov 8','9','13','14','15','17','18','19','20'],data:[9,1,7,9,4,6,21,12,3],colors:Array(9).fill(C.accent)},
+  smoke:{type:'hbar',labels:['Klaudius 16/16','Parity 10/10','Plan 8/8','Flow 8/8','Editor 7/7','Estimators 7 sites','Studio 255/273'],data:[100,100,100,100,100,100,93.4],colors:[C.accent,C.accent,C.accent,C.accent,C.accent,C.accent,C.amber],detail:['16 passed','10 passed','8 passed','8 passed','7 passed','7 sites passed','255 of 273 · needs Developer Mode']}
+};
+const ACTIONS=[
+  {t:'Open source',d:'Open the selected record in a new tab'},
+  {t:'Copy detail',d:'Copy the exact recorded detail'},
+  {t:'Queue for review',d:'Add a local draft entry; nothing is sent'}
+];
+let sortKey='name',sortDir='asc',charts={},useChart=false,selectedIndex=0,selectedAction=0,reviewQueue=[];
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function bucket(s){return s==='Live'?'Live':s==='Ready'?'Ready':s==='Reference'?'Reference':'Needs attention'}
+function badge(s){const cls=s==='Live'?'live':s==='Ready'?'ready':s==='Reference'?'reference':(s==='Blocked'||s==='Unavailable')?'block':'warn';return '<span class="badge '+cls+'">'+esc(s)+'</span>'}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t))}else fallbackCopy(t)}
+function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
+function flash(btn,label){const o=btn.textContent;btn.textContent=label||'Copied';setTimeout(()=>btn.textContent=o,1300)}
+function copyDetail(){copyText(SYSTEMS[selectedIndex].detail);$('liveStatus').textContent='Exact detail copied. Nothing changed.'}
+function copyPath(btn){copyText(MEM_BIG);flash(btn)}
+function copySession(btn){copyText('ses_ecd2746d7ffe7zY4Bykv41XEf0');flash(btn,'Copied ID')}
+function focusSearch(){const q=$('q');q.focus();q.select()}
+function viewRows(){const active=document.querySelector('.navitem[aria-current="page"]');const v=active?active.dataset.view:'all';return v==='all'?SYSTEMS:SYSTEMS.filter(s=>s.group===v)}
+function renderTable(){
+  const rows=viewRows(),q=$('q').value.toLowerCase().trim();
+  const filtered=rows.filter(s=>!q||(s.name+' '+s.group+' '+s.status+' '+s.detail).toLowerCase().includes(q));
+  const sorted=[...filtered].sort((a,b)=>{const x=String(a[sortKey]||''),y=String(b[sortKey]||'');const c=x.localeCompare(y);return sortDir==='asc'?c:-c});
+  $('rows').innerHTML=sorted.map(s=>{
+    const i=SYSTEMS.indexOf(s);
+    return '<div class="trow'+(i===selectedIndex?' selected':'')+'" tabindex="0" role="button" data-i="'+i+'" aria-label="'+esc(s.name)+'">'+
+      '<div class="c-name"><div class="tname">'+esc(s.name)+'</div><div class="tsub">'+esc(s.url||'local record')+'</div></div>'+
+      '<div class="c-group">'+esc(s.group)+'</div>'+
+      '<div class="c-status">'+badge(s.status)+'</div>'+
+      '<div class="c-detail">'+esc(s.detail)+'</div>'+
+      '<div class="c-open">'+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.link||'Open')+'</a>':'—')+'</div>'+
+      '<div class="rowdetail"><span>'+esc(s.detail)+'</span>'+(s.next?'<span class="nx">Next: '+esc(s.next)+'</span>':'')+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">Open source</a>':'')+'</div>'+
+    '</div>';
+  }).join('');
+  $('empty').style.display=filtered.length?'none':'block';
+  $('shown').textContent=filtered.length+' systems';
+  $('healthCount').textContent=rows.length+' systems';
+}
+function countsFor(group){return SYSTEMS.filter(s=>s.group===group).length}
+function updateFocus(){
+  const s=SYSTEMS[selectedIndex];
+  $('focusStep').textContent=s.group;
+  $('focusName').textContent=s.name;
+  $('focusNote').textContent=s.detail;
+  if(s.name==='Big memory (build export)'){
+    $('focusMetric').textContent='109.2 MB';$('metricLabel').textContent='canonical export';
+  }else{
+    $('focusMetric').textContent=countsFor(s.group);$('metricLabel').textContent='records in '+s.group.toLowerCase();
+  }
+  $('mobileLabel').textContent=s.name;
+}
+function selectRow(i){
+  selectedIndex=i;
+  document.querySelectorAll('.trow').forEach(r=>r.classList.toggle('selected',Number(r.dataset.i)===i));
+  updateFocus();
+  $('liveStatus').textContent=SYSTEMS[i].name+' selected.';
+}
+function renderOpts(){
+  $('opts').innerHTML=ACTIONS.map((a,i)=>'<button class="opt" type="button" data-i="'+i+'" aria-pressed="'+(i===selectedAction?'true':'false')+'"><span class="ok num">'+(i+1)+'</span><span><span class="ot">'+esc(a.t)+'</span><span class="od">'+esc(a.d)+'</span></span></button>').join('');
+  $('opts').querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>choose(Number(b.dataset.i))));
+  $('railPrimary').textContent=ACTIONS[selectedAction].t;
+  $('mobilePrimary').textContent=ACTIONS[selectedAction].t;
+}
+function choose(i){
+  selectedAction=i;
+  renderOpts();
+  const s=SYSTEMS[selectedIndex];
+  if(i===0){
+    if(s.url){window.open(s.url,'_blank','noopener');$('liveStatus').textContent='Opening source in a new tab.'}
+    else $('liveStatus').textContent='No source link recorded for this item.';
+  }else if(i===1){
+    copyDetail();
+  }else{
+    if(!reviewQueue.includes(s.name))reviewQueue.push(s.name);
+    $('queueCount').textContent=reviewQueue.length;
+    $('liveStatus').textContent='Added locally to review queue. Nothing sent.';
+  }
+}
+function healthCfg(){
+  const rows=viewRows(),counts={Live:0,Ready:0,Reference:0,'Needs attention':0};
+  rows.forEach(r=>counts[bucket(r.status)]++);
+  const labels=Object.keys(counts).filter(k=>counts[k]>0);
+  return {type:'doughnut',labels:labels.map(k=>k+' '+counts[k]),data:labels.map(k=>counts[k]),colors:labels.map(k=>STATUS_COLOR[k])};
+}
+function legend(id,cfg){const el=$(id);if(!el)return;el.innerHTML=cfg.labels.map((l,i)=>'<span><i class="dot" style="background:'+cfg.colors[i]+'"></i>'+esc(l)+'</span>').join('')}
+function fallbackDraw(key,cfg){
+  const cv=$('c-'+key),fb=$('fb-'+key);
+  cv.style.display='none';fb.style.display='flex';
+  if(cfg.type==='doughnut'){
+    const total=cfg.data.reduce((a,b)=>a+b,0)||1;let acc=0;
+    const stops=cfg.data.map((v,i)=>{const a=acc/total*360;acc+=v;return cfg.colors[i]+' '+a+'deg '+(acc/total*360)+'deg'}).join(',');
+    fb.innerHTML='<div class="fb-ring" style="background:conic-gradient('+stops+')"></div>';
+  }else{
+    const max=Math.max(...cfg.data,1);
+    fb.innerHTML=cfg.labels.map((l,i)=>'<div class="fb-row"><span>'+esc(l)+'</span><div class="fb-track"><i style="width:'+(cfg.data[i]/max*100)+'%;background:'+cfg.colors[i]+'"></i></div><b>'+(cfg.detail?esc(cfg.detail[i]):cfg.data[i])+'</b></div>').join('');
+  }
+}
+function drawChart(key,cfg){
+  legend('leg-'+key,cfg);
+  const cv=$('c-'+key),fb=$('fb-'+key);
+  if(!useChart){fallbackDraw(key,cfg);return}
+  fb.style.display='none';fb.innerHTML='';cv.style.display='block';
+  if(charts[key])charts[key].destroy();
+  const common={responsive:true,maintainAspectRatio:false,animation:{duration:350},plugins:{legend:{display:false},tooltip:{backgroundColor:'#151816',borderColor:'rgba(255,255,255,.14)',borderWidth:1,titleColor:'#FFFFFF',bodyColor:'#E3EBE5',callbacks:cfg.detail?{label:c=>cfg.detail[c.dataIndex]}:undefined}}};
+  if(cfg.type==='doughnut'){
+    charts[key]=new Chart(cv,{type:'doughnut',data:{labels:cfg.labels,datasets:[{data:cfg.data,backgroundColor:cfg.colors,borderColor:'#FFFFFF',borderWidth:2}]},options:{...common,cutout:'64%'}});
+  }else if(cfg.type==='hbar'){
+    charts[key]=new Chart(cv,{type:'bar',data:{labels:cfg.labels,datasets:[{data:cfg.data,backgroundColor:cfg.colors,borderRadius:4,barThickness:12}]},options:{...common,indexAxis:'y',scales:{x:{min:0,max:100,ticks:{color:'#6A6D67',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(21,24,22,.06)'}},y:{ticks:{color:'#6A6D67',font:{size:10}},grid:{display:false}}}}});
+  }else{
+    charts[key]=new Chart(cv,{type:'bar',data:{labels:cfg.labels,datasets:[{data:cfg.data,backgroundColor:cfg.colors,borderRadius:4,barThickness:18}]},options:{...common,scales:{x:{grid:{display:false},ticks:{color:'#6A6D67',font:{size:10}}},y:{beginAtZero:true,ticks:{color:'#6A6D67',font:{size:10},precision:0},grid:{color:'rgba(21,24,22,.06)'}}}}});
+  }
+}
+function rebuildCharts(){
+  useChart=!!(window.__chartLoaded&&typeof Chart!=='undefined');
+  charts={};
+  drawChart('mem',CHART.mem);drawChart('health',healthCfg());drawChart('cadence',CHART.cadence);drawChart('smoke',CHART.smoke);
+}
+function applyView(v){
+  const view=v||(document.querySelector('.navitem[aria-current="page"]')||{}).dataset.view||'all';
+  document.querySelectorAll('[data-scope]').forEach(el=>{
+    const scope=el.getAttribute('data-scope');
+    const visible=view==='all'||(view==='Memory'?scope==='Memory':scope==='fleet');
+    el.classList.toggle('hidden',!visible);
+  });
+  document.querySelectorAll('.navitem[data-view],.chip[data-view]').forEach(b=>{
+    const on=b.dataset.view===view;
+    b.setAttribute('aria-pressed',on?'true':'false');
+    if(b.classList.contains('navitem')){
+      if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    }
+  });
+  renderTable();
+  drawChart('health',healthCfg());
+  $('liveStatus').textContent='View: '+view+'.';
+}
+function sortBy(k){if(sortKey===k)sortDir=sortDir==='asc'?'desc':'asc';else{sortKey=k;sortDir='asc'}renderTable()}
+document.querySelectorAll('.th[data-k]').forEach(th=>th.addEventListener('click',()=>sortBy(th.dataset.k)));
+document.querySelectorAll('.navitem[data-view],.chip[data-view]').forEach(b=>b.addEventListener('click',()=>applyView(b.dataset.view)));
+$('q').addEventListener('input',renderTable);
+$('density').addEventListener('click',()=>$('shell').classList.toggle('compact'));
+$('copyTop').addEventListener('click',e=>copyPath(e.currentTarget));
+$('copyMem').addEventListener('click',e=>copyPath(e.currentTarget));
+$('copySessionTop').addEventListener('click',e=>copySession(e.currentTarget));
+$('copySession').addEventListener('click',e=>copySession(e.currentTarget));
+$('railPrimary').addEventListener('click',()=>choose(selectedAction));
+$('mobilePrimary').addEventListener('click',()=>choose(selectedAction));
+$('mobileGhost').addEventListener('click',()=>document.querySelector('.pc-rail').scrollIntoView({behavior:'smooth',block:'start'}));
+$('reset').addEventListener('click',()=>{selectedIndex=0;selectedAction=0;selectRow(0);renderOpts();$('liveStatus').textContent='Started again.'});
+$('rows').addEventListener('click',e=>{
+  if(e.target.closest('a'))return;
+  const row=e.target.closest('.trow');if(!row)return;
+  selectRow(Number(row.dataset.i));row.classList.toggle('open');
+});
+$('rows').addEventListener('keydown',e=>{
+  const row=e.target.closest('.trow');if(!row)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}
+});
+document.querySelectorAll('.cmd-copy').forEach(b=>b.addEventListener('click',()=>{copyText(b.previousElementSibling.textContent.trim());flash(b)}));
+document.addEventListener('keydown',e=>{
+  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(e.key==='/'&&!typing){e.preventDefault();focusSearch()}
+  if(e.key==='Escape'){document.querySelectorAll('.trow.open').forEach(r=>r.classList.remove('open'));$('liveStatus').textContent='Closed open rows.'}
+  if(/^[1-3]$/.test(e.key)&&!typing){choose(Number(e.key)-1)}
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!typing){
+    const rows=[...document.querySelectorAll('.trow')].filter(r=>!r.hidden);
+    if(!rows.length)return;
+    e.preventDefault();
+    let i=rows.indexOf(document.querySelector('.trow.selected'));
+    i=e.key==='ArrowDown'?Math.min(rows.length-1,i+1):Math.max(0,i-1);
+    rows[i].focus();selectRow(Number(rows[i].dataset.i));
+  }
+});
+$('openItems').innerHTML=OPEN.map(s=>'<div class="item"><b>'+esc(s.name)+' — '+esc(s.status)+'</b><p>'+esc(s.detail)+'</p><div class="nx">→ '+esc(s.next||'')+'</div></div>').join('');
+renderTable();
+renderOpts();
+updateFocus();
+rebuildCharts();
+window.__dashReady=true;
+</script>
+</body>
+</html>
